@@ -412,3 +412,50 @@ section.active{display:block;}
 </div>
 
 <script>
+  pw = canvas.width = innerWidth * devicePixelRatio;
+  ph = canvas.height = innerHeight * devicePixelRatio;
+  canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px';
+  particles = Array.from({length:Math.min(70, Math.floor(innerWidth/22))}, ()=>({
+    x:Math.random()*pw, y:Math.random()*ph,
+    r:Math.random()*2.2+0.6,
+    vx:(Math.random()-.5)*0.25, vy:(Math.random()-.5)*0.25,
+    a:Math.random()*0.5+0.15, hue:Math.random()<.3?0:160
+  }));
+}
+function drawParticles(){
+  if(!state.settings.animations){ requestAnimationFrame(drawParticles); return; }
+  ctx.clearRect(0,0,pw,ph);
+  for(const p of particles){
+    p.x+=p.vx*devicePixelRatio; p.y+=p.vy*devicePixelRatio;
+    if(p.x<0)p.x=pw; if(p.x>pw)p.x=0; if(p.y<0)p.y=ph; if(p.y>ph)p.y=0;
+    const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*6);
+    const col = p.hue===0 ? 'rgba(142,26,34,' : 'rgba(16,185,129,';
+    g.addColorStop(0, col+p.a+')'); g.addColorStop(1, col+'0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*6,0,7); ctx.fill();
+  }
+  requestAnimationFrame(drawParticles);
+}
+sizeCanvas(); drawParticles();
+addEventListener('resize', sizeCanvas);
+
+/* ---------- Nav Build ---------- */
+function buildNav(){
+  const nav = $('#nav');
+  nav.innerHTML = SECTIONS.map(s=>`<div class="nav-item" data-sec="${s.id}">${I[s.icon]}<span>${s.name}</span></div>`).join('');
+  const mob = $('#mobileNav');
+  mob.innerHTML = SECTIONS.filter(s=>s.mobile).map(s=>`<div class="mnav" data-sec="${s.id}">${I[s.icon]}<span>${s.name.split(' ')[0]}</span></div>`).join('');
+
+  $$('.nav-item, .mnav').forEach(el=>{
+    el.addEventListener('click', ()=>go(el.dataset.sec));
+  });
+}
+
+function go(id){
+
+  $$('.nav-item, .mnav').forEach(n=>n.classList.toggle('active', n.dataset.sec===id));
+
+  $$('main > section').forEach(s=>s.classList.toggle('active', s.id==='sec-'+id));
+  scrollTo({top:0, behavior:'smooth'});
+  if(id==='analytics') renderCharts();
+  if(id==='motivation') spinQuote();
+}
